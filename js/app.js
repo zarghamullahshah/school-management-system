@@ -1,0 +1,310 @@
+/* The Scholars School — school app: admissions, attendance,
+   fee challans and teachers. Everything saves to localStorage. */
+'use strict';
+
+(function () {
+  var state = loadState();
+  var today = todayStr();
+  var thisMonth = today.slice(0, 7);
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function save() { saveState(state); }
+
+  /* ---------- Tabs ---------- */
+
+  var tabBtns = Array.prototype.slice.call(document.querySelectorAll('[data-tab]'));
+  var panels = Array.prototype.slice.call(document.querySelectorAll('[data-panel]'));
+  function showTab(name) {
+    tabBtns.forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === name); });
+    panels.forEach(function (p) {
+      p.style.display = p.getAttribute('data-panel') === name ? '' : 'none';
+    });
+  }
+  tabBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () { showTab(btn.getAttribute('data-tab')); });
+  });
+
+  /* ---------- KPIs ---------- */
+
+  function renderKpis() {
+    document.getElementById('k-students').textContent = state.students.length;
+    var todays = state.attendance.filter(function (r) { return r.date === today; });
+    var s = attendanceSummary(todays);
+    document.getElementById('k-today').textContent =
+      todays.length ? s.present + ' of ' + s.total : '—';
+    document.getElementById('k-collection').textContent =
+      formatRs(monthCollection(state.challans, CHALLAN_MONTH));
+    document.getElementById('k-unpaid').textContent =
+      monthUnpaidCount(state.challans, CHALLAN_MONTH);
+    document.getElementById('app-date').textContent = today;
+  }
+
+  /* ---------- Students ---------- */
+
+  var studentSearch = document.getElementById('student-search');
+  var teacherFilter = document.getElementById('teacher-filter');
+
+  function fillClassSelects() {
+    var opts = CLASSES.map(function (c) {
+      return '<option value="' + c.id + '">' + esc(c.name) + ' — ' +
+        formatRs(feeForClass(c.id)) + ' / mo</option>';
+    }).join('');
+    document.getElementById('new-class').innerHTML = opts;
+    document.getElementById('att-class').innerHTML = CLASSES.map(function (c) {
+      return '<option value="' + c.id + '">' + esc(c.name) + '</option>';
+    }).join('');
+    teacherFilter.innerHTML = '<option value="">All classes</option>' +
+      TEACHERS.map(function (t) {
+        return '<option value="' + t.id + '">' + esc(t.name) + ' — ' +
+          esc(classesOfTeacher(t.id).map(function (c) { return c.name; }).join(', ')) + '</option>';
+      }).join('');
+  }
+
+  function renderStudents() {
+    var list = searchStudents(state.students, studentSearch.value);
+    var t = teacherById(teacherFilter.value);
+    if (t) {
+      var ids = t.classIds;
+      list = list.filter(function (s) { return ids.indexOf(s.classId) !== -1; });
+    }
+    var body = document.getElementById('students-body');
+    body.innerHTML = list.length ? list.map(function (s) {
+      var cls = classById(s.classId);
+      return '<tr><td><b>' + s.id + '</b></td><td>' + esc(s.name) + '</td><td>' + esc(s.guardian) +
+        '</td><td>' + esc(s.phone) + '</td><td>' + (cls ? esc(cls.name) : s.classId) +
+        '</td><td>' + formatRs(feeForClass(s.classId)) + '</td><td>' + s.admittedDate +
+        '</td><td><button type="button" class="mini-btn" data-del="' + s.id + '">Remove</button></td></tr>';
+    }).join('') : '<tr><td colspan="8" class="muted">No pupils match that search.</td></tr>';
+
+    body.querySelectorAll('[data-del]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var id = b.getAttribute('data-del');
+        var s = studentById(state.students, id);
+        if (!s) return;
+        if (!window.confirm('Remove ' + s.name + ' (' + id + ')? Their challans and register entries go too.')) return;
+        state.students = removeStudent(state.students, id);
+        state.challans = state.challans.filter(function (c) { return c.studentId !== id; });
+        state.attendance = state.attendance.filter(function (r) { return r.studentId !== id; });
+        save();
+        render();
+        showToast(s.name + ' removed.');
+      });
+    });
+  }
+
+  studentSearch.addEventListener('input', renderStudents);
+  teacherFilter.addEventListener('change', renderStudents);
+
+  document.getElementById('enrol-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var name = document.getElementById('new-name').value.trim();
+    var guardian = document.getElementById('new-guardian').value.trim();
+    var phone = document.getElementById('new-phone').value.trim();
+    var classId = document.getElementById('new-class').value;
+    if (!name) { showToast('Give the pupil a name.'); return; }
+    if (!guardian) { showToast('Add the guardian\'s name.'); return; }
+    if (!phone) { showToast('Add a phone number so the office can reach the family.'); return; }
+    var res = enrolStudent(state.students, { name: name, guardian: guardian, phone: phone, classId: classId }, today);
+    if (!res.student) { showToast('That class does not exist.'); return; }
+    state.students = res.students;
+    /* Enrolling issues this month's challan at once. */
+    var ch = issueChallan(state.challans, res.student, thisMonth, thisMonth + '-10');
+    state.challans = ch.challans;
+    save();
+    e.target.reset();
+    render();
+    showToast(res.student.name + ' enrolled in ' + classById(classId).name +
+      ' (' + res.student.id + ') — challan ' + formatRs(feeForClass(classId)) + ' issued.');
+  });
+
+  /* ---------- Attendance ---------- */
+
+  var attClass = document.getElementById('att-class');
+  var attDate = document.getElementById('att-date');
+  attDate.value = today;
+  attDate.max = today;
+
+  function recordFor(studentId, date) {
+    return state.attendance.find(function (r) {
+      return r.studentId === studentId && r.date === date;
+    }) || null;
+  }
+
+  function renderAttendance() {
+    var classId = attClass.value;
+    var date = attDate.value || today;
+    var pupils = studentsInClass(state.students, classId);
+    var box = document.getElementById('register-list');
+    box.innerHTML = pupils.length ? pupils.map(function (s) {
+      var rec = recordFor(s.id, date);
+      var cur = rec ? rec.status : null;
+      function btn(st, label) {
+        return '<button type="button" class="att-btn' + (cur === st ? ' on-' + st : '') +
+          '" data-att="' + s.id + '" data-status="' + st + '">' + label + '</button>';
+      }
+      return '<div class="queue-item"><div><b>' + esc(s.name) + '</b> <span class="muted small">' + s.id +
+        '</span></div><div>' + btn('present', 'Present') + btn('absent', 'Absent') +
+        btn('leave', 'Leave') + '</div></div>';
+    }).join('') : '<p class="muted">No pupils in this class yet.</p>';
+
+    box.querySelectorAll('[data-att]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var res = markAttendance(state.attendance, b.getAttribute('data-att'),
+          classId, date, b.getAttribute('data-status'));
+        state.attendance = res.records;
+        save();
+        renderAttendance();
+        renderKpis();
+      });
+    });
+
+    var dayRecs = attendanceFor(state.attendance, classId, date);
+    var s = attendanceSummary(dayRecs);
+    document.getElementById('att-summary').textContent =
+      dayRecs.length
+        ? s.present + ' present · ' + s.absent + ' absent · ' + s.leave + ' on leave — ' +
+          (s.pct == null ? 'no register' : s.pct + '% present') + ' on ' + date
+        : 'No register taken for ' + date + ' yet.';
+    var week = classAttendance(state.attendance, classId, lastSchoolDays(3, today));
+    document.getElementById('att-week').textContent =
+      'Last 3 school days: ' + week.present + ' present of ' + week.total +
+      (week.pct == null ? '' : ' (' + week.pct + '%)') + '.';
+  }
+
+  attClass.addEventListener('change', renderAttendance);
+  attDate.addEventListener('change', renderAttendance);
+
+  document.getElementById('att-export').addEventListener('click', function () {
+    var classId = attClass.value;
+    var csv = attendanceCsv(state.attendance, state.students, classId, lastSchoolDays(3, today));
+    downloadCsv(csv, 'attendance-' + classId + '-' + today + '.csv');
+    showToast('Attendance CSV downloaded.');
+  });
+
+  /* ---------- Fees ---------- */
+
+  var feesMonth = document.getElementById('fees-month');
+
+  function feeMonths() {
+    var months = {};
+    state.challans.forEach(function (c) { months[c.month] = true; });
+    months[thisMonth] = true;
+    return Object.keys(months).sort().reverse();
+  }
+
+  function fillFeesMonth() {
+    var current = feesMonth.value || CHALLAN_MONTH;
+    feesMonth.innerHTML = feeMonths().map(function (m) {
+      return '<option value="' + m + '"' + (m === current ? ' selected' : '') + '>' + m + '</option>';
+    }).join('');
+  }
+
+  function renderFees() {
+    var month = feesMonth.value || CHALLAN_MONTH;
+    document.getElementById('fees-month-label').textContent = month;
+    var list = monthChallans(state.challans, month)
+      .slice().sort(function (a, b) { return a.studentId < b.studentId ? -1 : 1; });
+    var body = document.getElementById('fees-body');
+    body.innerHTML = list.length ? list.map(function (c) {
+      var s = studentById(state.students, c.studentId);
+      var cls = s ? classById(s.classId) : null;
+      var st = challanStatus(c, today);
+      var action = c.status === 'paid'
+        ? '<span class="muted small">' + esc(c.method || '') + ' · ' + esc(c.paidDate || '') + '</span>'
+        : '<select data-method="' + c.id + '" aria-label="Payment method">' +
+          PAYMENT_METHODS.map(function (m) { return '<option value="' + m + '">' + m + '</option>'; }).join('') +
+          '</select> <button type="button" class="mini-btn primary" data-pay="' + c.id + '">Mark paid</button>';
+      return '<tr><td><b>' + c.id + '</b></td><td>' + esc(s ? s.name : c.studentId) + '</td><td>' +
+        (cls ? esc(cls.name) : '—') + '</td><td>' + formatRs(c.amount) + '</td><td>' + c.dueDate +
+        '</td><td><span class="status ' + st + '">' + st + '</span></td><td>' + esc(c.method || '—') +
+        '</td><td>' + action + '</td></tr>';
+    }).join('') : '<tr><td colspan="8" class="muted">No challans for this month yet.</td></tr>';
+
+    body.querySelectorAll('[data-pay]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var id = b.getAttribute('data-pay');
+        var sel = body.querySelector('[data-method="' + id + '"]');
+        var res = markPaid(state.challans, id, sel ? sel.value : 'cash', today);
+        if (!res.ok) { showToast('That challan is already paid.'); return; }
+        state.challans = res.challans;
+        save();
+        render();
+        var c = state.challans.find(function (x) { return x.id === id; });
+        var s = c ? studentById(state.students, c.studentId) : null;
+        showToast(formatRs(c.amount) + ' received for ' + (s ? s.name : id) +
+          ' (' + (sel ? sel.value : 'cash') + ').');
+      });
+    });
+
+    document.getElementById('fees-total').textContent = formatRs(monthCollection(state.challans, month));
+    document.getElementById('fees-outstanding').textContent = formatRs(monthOutstanding(state.challans, month));
+    document.getElementById('fees-unpaid').textContent = monthUnpaidCount(state.challans, month);
+  }
+
+  feesMonth.addEventListener('change', renderFees);
+
+  document.getElementById('fees-export').addEventListener('click', function () {
+    var month = feesMonth.value || CHALLAN_MONTH;
+    downloadCsv(feesCsv(state.challans, state.students, month), 'fees-' + month + '.csv');
+    showToast('Fees CSV downloaded.');
+  });
+
+  /* ---------- Teachers ---------- */
+
+  function renderTeachers() {
+    var box = document.getElementById('teachers-list');
+    box.innerHTML = TEACHERS.map(function (t) {
+      var classes = classesOfTeacher(t.id);
+      var pupils = classes.reduce(function (n, c) {
+        return n + studentsInClass(state.students, c.id).length;
+      }, 0);
+      return '<article class="card" style="margin-bottom: 16px"><div class="row"><h3>' + esc(t.name) +
+        '</h3><span class="price">' + t.years + ' years</span></div>' +
+        '<p class="meta">' + esc(t.role) + ' · ' + esc(t.subjects) + '</p>' +
+        '<p class="meta">Classes: ' + classes.map(function (c) { return esc(c.name); }).join(', ') +
+        ' · ' + pupils + ' pupils</p>' +
+        '<button type="button" class="mini-btn primary" data-roster="' + t.id + '">View roster</button></article>';
+    }).join('');
+
+    box.querySelectorAll('[data-roster]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        teacherFilter.value = b.getAttribute('data-roster');
+        showTab('students');
+        renderStudents();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+  }
+
+  /* ---------- CSV download ---------- */
+
+  function downloadCsv(csv, filename) {
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () {
+      URL.revokeObjectURL(a.href);
+      a.remove();
+    }, 100);
+  }
+
+  function render() {
+    renderKpis();
+    renderStudents();
+    renderAttendance();
+    renderFees();
+    renderTeachers();
+  }
+
+  fillClassSelects();
+  fillFeesMonth();
+  render();
+})();

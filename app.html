@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>School app — The Scholars School, Sahiwal</title>
+<meta name="description" content="The Scholars School app: admissions, attendance, fee challans and teachers.">
+<link rel="stylesheet" href="css/main.css">
+<script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+<div class="scroll-progress" id="scroll-progress"></div>
+
+<nav class="nav" id="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">SS</span>
+      <span><b>The Scholars School</b><span>Sahiwal · Playgroup to Class 10</span></span>
+    </a>
+    <div class="nav-links">
+      <a href="index.html">Back to the site</a>
+    </div>
+  </div>
+</nav>
+
+<main class="section" style="padding-top: 2rem">
+  <div class="wrap">
+    <div class="app-head">
+      <div>
+        <p class="eyebrow">School app · Session 2026–27</p>
+        <h1 style="font-size: clamp(2rem, 4vw, 2.8rem)">Today at The Scholars School</h1>
+        <p class="lede">Admissions, attendance, fee challans and teachers — all on this device.</p>
+      </div>
+      <p class="muted" id="app-date"></p>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><b id="k-students">—</b><span>pupils on roll</span></div>
+      <div class="kpi"><b id="k-today">—</b><span>present today</span></div>
+      <div class="kpi"><b id="k-collection">—</b><span>fees collected, November 2026</span></div>
+      <div class="kpi"><b id="k-unpaid">—</b><span>challans unpaid, November 2026</span></div>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab on" data-tab="students" role="tab">Students</button>
+      <button type="button" class="tab" data-tab="attendance" role="tab">Attendance</button>
+      <button type="button" class="tab" data-tab="fees" role="tab">Fees</button>
+      <button type="button" class="tab" data-tab="teachers" role="tab">Teachers</button>
+    </div>
+
+    <!-- Students -->
+    <div data-panel="students">
+      <div class="panel" style="margin-bottom: 18px">
+        <h2 style="font-size: 1.4rem">Admit a pupil</h2>
+        <form id="enrol-form">
+          <div class="form-row-3">
+            <div class="field">
+              <label for="new-name">Pupil's full name</label>
+              <input id="new-name" type="text" autocomplete="off" placeholder="e.g. Ayan Ali">
+            </div>
+            <div class="field">
+              <label for="new-guardian">Guardian's name</label>
+              <input id="new-guardian" type="text" autocomplete="off" placeholder="e.g. Imran Ali">
+            </div>
+            <div class="field">
+              <label for="new-phone">Guardian's phone</label>
+              <input id="new-phone" type="tel" autocomplete="off" placeholder="e.g. 0321-5550000">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="new-class">Class</label>
+              <select id="new-class"></select>
+            </div>
+            <div class="field">
+              <label>&nbsp;</label>
+              <button type="submit" class="btn btn-accent">Enrol &amp; issue this month's challan</button>
+            </div>
+          </div>
+          <p class="hint">The fee follows the class (Playgroup–KG Rs 2,500, Primary Rs 3,500, Middle Rs 4,500, Matric Rs 5,500 a month). Enrolling issues a challan for the current month.</p>
+        </form>
+      </div>
+
+      <div class="panel">
+        <div class="form-row">
+          <div class="field" style="margin-bottom: 12px">
+            <label for="student-search">Search pupils</label>
+            <input id="student-search" type="search" autocomplete="off" placeholder="Name, student ID, guardian or phone…">
+          </div>
+          <div class="field" style="margin-bottom: 12px">
+            <label for="teacher-filter">Only this teacher's classes</label>
+            <select id="teacher-filter"></select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>ID</th><th>Name</th><th>Guardian</th><th>Phone</th><th>Class</th><th>Fee / mo</th><th>Admitted</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="students-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Attendance -->
+    <div data-panel="attendance" style="display:none">
+      <div class="panel" style="margin-bottom: 18px">
+        <h2 style="font-size: 1.4rem">Take the register</h2>
+        <div class="form-row">
+          <div class="field">
+            <label for="att-class">Class</label>
+            <select id="att-class"></select>
+          </div>
+          <div class="field">
+            <label for="att-date">Date</label>
+            <input id="att-date" type="date">
+          </div>
+        </div>
+        <p class="hint">Mark every pupil present, absent or on leave. The register is saved per date — marking a pupil again replaces their earlier mark for that day.</p>
+        <div id="register-list"></div>
+        <p style="margin-top: 14px"><b id="att-summary">—</b> <span class="muted" id="att-week"></span></p>
+        <p style="margin-top: 10px"><button type="button" class="btn btn-dark btn-sm" id="att-export">Download attendance CSV</button></p>
+      </div>
+    </div>
+
+    <!-- Fees -->
+    <div data-panel="fees" style="display:none">
+      <div class="panel" style="margin-bottom: 18px">
+        <div class="app-head">
+          <h2 style="font-size: 1.4rem">Fee challans — <span id="fees-month-label"></span></h2>
+          <div>
+            <label for="fees-month" class="small muted">Month&nbsp;</label>
+            <select id="fees-month"></select>
+          </div>
+        </div>
+        <p><b id="fees-total">—</b> <span class="muted">collected this month</span> ·
+        <b id="fees-outstanding">—</b> <span class="muted">still outstanding</span> ·
+        <b id="fees-unpaid">—</b> <span class="muted">challans unpaid</span></p>
+        <p style="margin-top: 10px"><button type="button" class="btn btn-dark btn-sm" id="fees-export">Download fees CSV</button></p>
+      </div>
+      <div class="panel">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Challan</th><th>Pupil</th><th>Class</th><th>Amount</th><th>Due</th><th>Status</th><th>Method</th><th>Action</th></tr>
+            </thead>
+            <tbody id="fees-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Teachers -->
+    <div data-panel="teachers" style="display:none">
+      <p class="lede" style="margin-bottom: 1rem">Eight teachers, 63 years between them. "View roster" opens the pupil list for that teacher's classes only.</p>
+      <div id="teachers-list"></div>
+    </div>
+  </div>
+</main>
+
+<div class="toast" id="toast" role="status"></div>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <h3>The Scholars School</h3>
+      <p>College Road, Sahiwal, Punjab<br>Mon–Sat 08:00–14:30 · Session 2026–27<br>0321-5550142</p>
+    </div>
+    <div>
+      <h3>Good to know</h3>
+      <p>Everything on this page saves to this device.<br>Fees are due on the 10th of each month; unpaid challans show as overdue after that date.</p>
+    </div>
+  </div>
+</footer>
+
+<script src="js/store.js"></script>
+<script src="js/common.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
