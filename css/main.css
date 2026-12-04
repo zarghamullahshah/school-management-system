@@ -76,18 +76,16 @@ img { max-width: 100%; display: block; }
   padding: 18px 0;
 }
 .nav.scrolled {
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  background: rgba(246, 241, 227, .94);
   backdrop-filter: blur(12px);
   box-shadow: 0 1px 0 var(--line);
   padding: 10px 0;
 }
 .nav-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); }
-.brand-mark {
-  width: 38px; height: 38px; border-radius: 10px; background: var(--accent);
-  color: var(--accent-ink); display: grid; place-items: center;
-  font-size: 1rem; font-weight: 800; letter-spacing: -.02em;
-  font-family: var(--font-display);
+.brand-logo {
+  width: 38px; height: 38px; border-radius: 10px; flex: none;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12);
 }
 .brand b { font-size: 1.15rem; font-weight: 800; }
 .brand span { display: block; font-size: .72rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
@@ -97,6 +95,17 @@ img { max-width: 100%; display: block; }
   padding: 8px 12px; border-radius: 999px;
 }
 .nav-links a:hover { background: var(--surface-warm); }
+/* .nav-links a outranks .btn-dark/.btn-accent on colour (0,1,1 vs
+   0,1,0), so without these the nav pill's label renders dark ink
+   on the dark pill — unreadable. */
+.nav-links a.btn-dark { color: var(--dark-ink); }
+.nav-links a.btn-accent { color: var(--accent-ink); }
+.nav-links a.btn-sm { padding: 8px 16px; }
+
+/* Inline SVG icons, sized to the surrounding text. Icons sit as
+   siblings of any span the JS rewrites, never inside one. */
+.ic { width: 1em; height: 1em; fill: currentColor; vertical-align: -.14em; margin-right: .35em; flex: none; }
+.ic-stroke { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---------- Buttons ---------- */
 .btn {
@@ -171,28 +180,37 @@ img { max-width: 100%; display: block; }
 .photo-body .row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 .photo-body .cat { font-size: .75rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
 
-/* ---------- Story split + photo band ---------- */
+/* ---------- Teacher monograms ----------
+   No fitting teacher portraits exist in free stock for a Sahiwal
+   school — the old photos showed the wrong people (one woman twice,
+   a back-to-camera shot). Teacher cards carry a monogram tile in
+   the school green instead of a stranger's face. */
+.teacher-photo {
+  aspect-ratio: 4 / 3; background: var(--accent-soft);
+  display: grid; place-items: center;
+}
+.teacher-mono {
+  width: 76px; height: 76px; border-radius: 50%; background: var(--accent);
+  color: var(--accent-ink); display: grid; place-items: center;
+  font-family: var(--font-display); font-size: 1.7rem; font-weight: 700;
+}
+.teacher-top { display: flex; gap: 14px; align-items: center; }
+.teacher-top .teacher-mono { width: 54px; height: 54px; font-size: 1.2rem; flex: none; }
+.teacher-top .row { width: 100%; }
+
+/* ---------- Register toolbar ----------
+   The class + date controls stay reachable while scrolling a long
+   register: they stick just under the nav instead of scrolling
+   away with the panel. */
+.register-tools {
+  position: sticky; top: 62px; z-index: 5;
+  background: var(--surface); padding: 12px 0 6px;
+}
+.panel, h1, h2, section[id] { scroll-margin-top: 90px; }
+
+/* ---------- Story split ---------- */
 .story-grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2rem, 5vw, 4rem); align-items: center; }
 .story-photo { border-radius: 24px; box-shadow: var(--shadow-md); width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
-.band-photo { position: relative; overflow: hidden; min-height: 340px; }
-.band-photo img {
-  position: absolute; inset: 0; width: 100%; height: 118%;
-  object-fit: cover; object-position: center 40%;
-}
-@supports (animation-timeline: view()) {
-  .band-photo img {
-    animation: bandDrift linear both;
-    animation-timeline: view();
-    animation-range: entry 0% cover 100%;
-  }
-  @keyframes bandDrift { from { transform: translateY(-9%); } to { transform: translateY(0); } }
-}
-.band-caption {
-  position: relative; padding-block: clamp(4rem, 9vw, 6rem);
-  color: #fff; text-shadow: 0 1px 12px rgba(0, 0, 0, .45);
-}
-.band-caption h2 { color: #fff; max-width: 16ch; }
-.band-shade { position: absolute; inset: 0; background: linear-gradient(100deg, rgba(12, 30, 18, .72) 0%, rgba(12, 30, 18, .25) 60%, rgba(12, 30, 18, 0) 100%); }
 
 /* ---------- Finale ---------- */
 .finale { position: relative; overflow: hidden; text-align: center; padding-block: clamp(5rem, 11vw, 8rem); color: var(--dark-ink); background: var(--dark); }
@@ -325,8 +343,12 @@ th { font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color:
   z-index: 100;
 }
 
-/* ---------- Dark band ---------- */
-.dark-band { background: var(--dark); color: var(--dark-ink); }
+/* ---------- Dark band ----------
+   The How-it-works band sits directly above the dark finale, so its
+   bottom padding and the finale's top padding are trimmed — the two
+   used to read as one large empty dark slab. */
+.dark-band { background: var(--dark); color: var(--dark-ink); padding-bottom: 3rem; }
+.dark-band + .finale { padding-top: clamp(2.5rem, 5vw, 4rem); }
 .dark-band h2 { color: #fff; }
 .dark-band .eyebrow { color: #bcd8c2; }
 .dark-band .lede { color: rgba(242, 239, 226, .75); }

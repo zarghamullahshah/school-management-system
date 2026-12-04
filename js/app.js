@@ -29,18 +29,32 @@
     btn.addEventListener('click', function () { showTab(btn.getAttribute('data-tab')); });
   });
 
+  /* Deep links from the landing page: app.html?tab=teachers opens
+     that tab; app.html?level=primary preselects the first class of
+     that fee level in the enrol form. */
+  var params = new URLSearchParams(window.location.search || '');
+  var tabParam = params.get('tab');
+  if (tabParam && tabBtns.some(function (b) { return b.getAttribute('data-tab') === tabParam; })) {
+    showTab(tabParam);
+  }
+
   /* ---------- KPIs ---------- */
 
   function renderKpis() {
     document.getElementById('k-students').textContent = state.students.length;
-    var todays = state.attendance.filter(function (r) { return r.date === today; });
-    var s = attendanceSummary(todays);
+    /* Present today, counted against the whole roll — not against
+       the pupils who happen to be marked. */
+    var day = registerSummary(state.attendance, state.students, today);
     document.getElementById('k-today').textContent =
-      todays.length ? s.present + ' of ' + s.total : '—';
+      day.marked ? day.present + ' of ' + day.total : '—';
     document.getElementById('k-collection').textContent =
-      formatRs(monthCollection(state.challans, CHALLAN_MONTH));
+      formatRs(monthCollection(state.challans, thisMonth));
     document.getElementById('k-unpaid').textContent =
-      monthUnpaidCount(state.challans, CHALLAN_MONTH);
+      monthUnpaidCount(state.challans, thisMonth);
+    document.getElementById('k-collection-label').textContent =
+      'fees collected, ' + monthLabel(thisMonth);
+    document.getElementById('k-unpaid-label').textContent =
+      'challans unpaid, ' + monthLabel(thisMonth);
     document.getElementById('app-date').textContent = today;
   }
 
@@ -163,12 +177,11 @@
       });
     });
 
-    var dayRecs = attendanceFor(state.attendance, classId, date);
-    var s = attendanceSummary(dayRecs);
+    var day = registerSummary(state.attendance, pupils, date);
     document.getElementById('att-summary').textContent =
-      dayRecs.length
-        ? s.present + ' present · ' + s.absent + ' absent · ' + s.leave + ' on leave — ' +
-          (s.pct == null ? 'no register' : s.pct + '% present') + ' on ' + date
+      day.marked
+        ? day.present + ' present · ' + day.absent + ' absent · ' + day.leave + ' on leave — ' +
+          day.marked + ' of ' + day.total + ' marked on ' + date
         : 'No register taken for ' + date + ' yet.';
     var week = classAttendance(state.attendance, classId, lastSchoolDays(3, today));
     document.getElementById('att-week').textContent =
@@ -198,14 +211,14 @@
   }
 
   function fillFeesMonth() {
-    var current = feesMonth.value || CHALLAN_MONTH;
+    var current = feesMonth.value || thisMonth;
     feesMonth.innerHTML = feeMonths().map(function (m) {
       return '<option value="' + m + '"' + (m === current ? ' selected' : '') + '>' + m + '</option>';
     }).join('');
   }
 
   function renderFees() {
-    var month = feesMonth.value || CHALLAN_MONTH;
+    var month = feesMonth.value || thisMonth;
     document.getElementById('fees-month-label').textContent = month;
     var list = monthChallans(state.challans, month)
       .slice().sort(function (a, b) { return a.studentId < b.studentId ? -1 : 1; });
@@ -249,12 +262,17 @@
   feesMonth.addEventListener('change', renderFees);
 
   document.getElementById('fees-export').addEventListener('click', function () {
-    var month = feesMonth.value || CHALLAN_MONTH;
+    var month = feesMonth.value || thisMonth;
     downloadCsv(feesCsv(state.challans, state.students, month), 'fees-' + month + '.csv');
     showToast('Fees CSV downloaded.');
   });
 
   /* ---------- Teachers ---------- */
+
+  function initials(name) {
+    var parts = String(name || '').trim().split(/\s+/);
+    return (parts[0] ? parts[0][0] : '') + (parts[1] ? parts[1][0] : '');
+  }
 
   function renderTeachers() {
     var box = document.getElementById('teachers-list');
@@ -263,9 +281,11 @@
       var pupils = classes.reduce(function (n, c) {
         return n + studentsInClass(state.students, c.id).length;
       }, 0);
-      return '<article class="card" style="margin-bottom: 16px"><div class="row"><h3>' + esc(t.name) +
+      return '<article class="card teacher-card" style="margin-bottom: 16px">' +
+        '<div class="teacher-top"><span class="teacher-mono" aria-hidden="true">' +
+        esc(initials(t.name)) + '</span><div><div class="row"><h3>' + esc(t.name) +
         '</h3><span class="price">' + t.years + ' years</span></div>' +
-        '<p class="meta">' + esc(t.role) + ' · ' + esc(t.subjects) + '</p>' +
+        '<p class="meta">' + esc(t.role) + ' · ' + esc(t.subjects) + '</p></div></div>' +
         '<p class="meta">Classes: ' + classes.map(function (c) { return esc(c.name); }).join(', ') +
         ' · ' + pupils + ' pupils</p>' +
         '<button type="button" class="mini-btn primary" data-roster="' + t.id + '">View roster</button></article>';
@@ -305,6 +325,16 @@
   }
 
   fillClassSelects();
+  /* ?level=primary preselects the first class of that fee level in
+     the enrol form. */
+  var levelParam = params.get('level');
+  if (levelParam) {
+    var lvl = feeByLevel(levelParam);
+    if (lvl) {
+      var first = CLASSES.find(function (c) { return c.levelId === lvl.id; });
+      if (first) document.getElementById('new-class').value = first.id;
+    }
+  }
   fillFeesMonth();
   render();
 })();

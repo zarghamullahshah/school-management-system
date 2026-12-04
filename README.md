@@ -10,27 +10,27 @@ school office.
 ## What works
 
 - **Landing page** (`index.html`) — full-bleed photo hero, a class
-  marquee, three photo class cards (Early Years, Primary, Middle
-  &amp; Matric) with monthly fees, three teacher photo cards, four
-  fee cards by level, a full-bleed photo band, how it works and a
-  giant-type finale. Every number on the page comes from the seed
-  data (48 pupils, 6 classes, 8 teachers, 83.3% attendance this
-  week, Rs 132,000 collected in November, 12 challans unpaid) and
-  is pinned by tests.
+  marquee, six photo class cards (one per class, Playgroup to
+  Class 10) with monthly fees, eight teacher cards with monogram
+  tiles, four fee cards by level, how it works and a giant-type
+  finale. Every number on the page comes from the seed data
+  (48 pupils, 6 classes, 8 teachers, 83.3% attendance this week,
+  this month's collection and unpaid challans) and is pinned by tests.
 - **School app** (`app.html`) — KPIs on top (pupils on roll,
-  present today, November collection, unpaid challans) and four
-  tabs:
+  present today counted against the whole roll, this month's
+  collection, unpaid challans) and four tabs:
   - **Students** — search, filter by a teacher's classes, enrol a
     pupil (name, guardian, phone, class — gets a student ID like
     SCH-1049 and a challan for the current month at once), remove.
   - **Attendance** — pick a class and a date, mark every pupil
     present / absent / on leave; the register is saved per date
-    and marking again replaces the earlier mark. Class attendance
-    % is calculated from the real records, plus CSV export.
-  - **Fees** — monthly challans by month (November 2026 seeded),
-    status pills (paid / unpaid / overdue past the 10th), mark
-    paid with a method (cash / JazzCash / bank transfer),
-    collected and outstanding totals, CSV export.
+    and marking again replaces the earlier mark. The summary
+    counts against the class roll ("3 of 8 marked"), so an
+    untaken register never reads 0 of 0, plus CSV export.
+  - **Fees** — monthly challans by month (November and December
+    2026 seeded), status pills (paid / unpaid / overdue past the
+    10th), mark paid with a method (cash / JazzCash / bank
+    transfer), collected and outstanding totals, CSV export.
   - **Teachers** — all eight teachers with their classes,
     subjects and years; "View roster" opens the pupil list for
     that teacher's classes only.
@@ -69,8 +69,8 @@ from the real data.
 ```
 school-management-system/
 ├── index.html          landing page (photo hero, class marquee,
-│                       photo class + teacher cards, fee cards,
-│                       photo band, how it works, finale)
+│                       photo class cards, teacher cards, fee cards,
+│                       how it works, finale)
 ├── app.html            school app: students, attendance, fees, teachers
 ├── assets/             local photos (Pexels free stock) + CREDITS.md
 ├── css/
@@ -95,8 +95,10 @@ follows the playbook in `~/workspace/github-daily/DESIGN_PLAYBOOK.md`:
 24px one-shot reveals, easeOutCubic counters, 160–200ms hover
 lifts, transform/opacity only. The hero is a real photograph of a
 classroom (local file in `assets/`, never hotlinked), the class
-and teacher cards carry real photos, and every stat on the page is
-a real number from the seed data.
+cards carry real photos, teacher cards carry monogram tiles (no
+fitting teacher portraits exist in free stock for a Sahiwal
+school), and every stat on the page is a real number from the seed
+data.
 
 ## Business
 

@@ -14,11 +14,11 @@
 <nav class="nav" id="nav">
   <div class="wrap nav-inner">
     <a class="brand" href="index.html">
-      <span class="brand-mark">SS</span>
+      <img class="brand-logo" src="assets/logo.svg" alt="The Scholars School logo">
       <span><b>The Scholars School</b><span>Sahiwal · Playgroup to Class 10</span></span>
     </a>
     <div class="nav-links">
-      <a href="index.html">Back to the site</a>
+      <a href="index.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>Back to the site</a>
     </div>
   </div>
 </nav>
@@ -35,17 +35,17 @@
     </div>
 
     <div class="kpis">
-      <div class="kpi"><b id="k-students">—</b><span>pupils on roll</span></div>
-      <div class="kpi"><b id="k-today">—</b><span>present today</span></div>
-      <div class="kpi"><b id="k-collection">—</b><span>fees collected, November 2026</span></div>
-      <div class="kpi"><b id="k-unpaid">—</b><span>challans unpaid, November 2026</span></div>
+      <div class="kpi"><b id="k-students">—</b><span class="kpi-label"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><span>pupils on roll</span></span></div>
+      <div class="kpi"><b id="k-today">—</b><span class="kpi-label"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg><span>present today</span></span></div>
+      <div class="kpi"><b id="k-collection">—</b><span class="kpi-label"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 17H6v-2h12v2zm0-4H6v-2h12v2zm0-4H6V7h12v2zM3 22l1.5-1.5L6 22l1.5-1.5L9 22l1.5-1.5L12 22l1.5-1.5L15 22l1.5-1.5L18 22l1.5-1.5L21 22V2l-1.5 1.5L18 2l-1.5 1.5L15 2l-1.5 1.5L12 2l-1.5 1.5L9 2 7.5 3.5 6 2 4.5 3.5 3 2v20z"/></svg><span id="k-collection-label">fees collected, December 2026</span></span></div>
+      <div class="kpi"><b id="k-unpaid">—</b><span class="kpi-label"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 10.6 4.2 2.5-.8 1.3L11 13.5V7h2v5.6z"/></svg><span id="k-unpaid-label">challans unpaid, December 2026</span></span></div>
     </div>
 
     <div class="tabs" role="tablist">
-      <button type="button" class="tab on" data-tab="students" role="tab">Students</button>
-      <button type="button" class="tab" data-tab="attendance" role="tab">Attendance</button>
-      <button type="button" class="tab" data-tab="fees" role="tab">Fees</button>
-      <button type="button" class="tab" data-tab="teachers" role="tab">Teachers</button>
+      <button type="button" class="tab on" data-tab="students" role="tab"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>Students</button>
+      <button type="button" class="tab" data-tab="attendance" role="tab"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>Attendance</button>
+      <button type="button" class="tab" data-tab="fees" role="tab"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 17H6v-2h12v2zm0-4H6v-2h12v2zm0-4H6V7h12v2zM3 22l1.5-1.5L6 22l1.5-1.5L9 22l1.5-1.5L12 22l1.5-1.5L15 22l1.5-1.5L18 22l1.5-1.5L21 22V2l-1.5 1.5L18 2l-1.5 1.5L15 2l-1.5 1.5L12 2l-1.5 1.5L9 2 7.5 3.5 6 2 4.5 3.5 3 2v20z"/></svg>Fees</button>
+      <button type="button" class="tab" data-tab="teachers" role="tab"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h9v-2.5c0-.85.33-1.62.85-2.2C8.35 14.1 8.15 14 8 13zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>Teachers</button>
     </div>
 
     <!-- Students -->
@@ -74,7 +74,7 @@
             </div>
             <div class="field">
               <label>&nbsp;</label>
-              <button type="submit" class="btn btn-accent">Enrol &amp; issue this month's challan</button>
+              <button type="submit" class="btn btn-accent"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>Enrol &amp; issue this month's challan</button>
             </div>
           </div>
           <p class="hint">The fee follows the class (Playgroup–KG Rs 2,500, Primary Rs 3,500, Middle Rs 4,500, Matric Rs 5,500 a month). Enrolling issues a challan for the current month.</p>
@@ -107,20 +107,22 @@
     <div data-panel="attendance" style="display:none">
       <div class="panel" style="margin-bottom: 18px">
         <h2 style="font-size: 1.4rem">Take the register</h2>
-        <div class="form-row">
-          <div class="field">
-            <label for="att-class">Class</label>
-            <select id="att-class"></select>
-          </div>
-          <div class="field">
-            <label for="att-date">Date</label>
-            <input id="att-date" type="date">
+        <div class="register-tools">
+          <div class="form-row">
+            <div class="field">
+              <label for="att-class">Class</label>
+              <select id="att-class"></select>
+            </div>
+            <div class="field">
+              <label for="att-date">Date</label>
+              <input id="att-date" type="date">
+            </div>
           </div>
         </div>
         <p class="hint">Mark every pupil present, absent or on leave. The register is saved per date — marking a pupil again replaces their earlier mark for that day.</p>
         <div id="register-list"></div>
         <p style="margin-top: 14px"><b id="att-summary">—</b> <span class="muted" id="att-week"></span></p>
-        <p style="margin-top: 10px"><button type="button" class="btn btn-dark btn-sm" id="att-export">Download attendance CSV</button></p>
+        <p style="margin-top: 10px"><button type="button" class="btn btn-dark btn-sm" id="att-export"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>Download attendance CSV</button></p>
       </div>
     </div>
 
@@ -137,7 +139,7 @@
         <p><b id="fees-total">—</b> <span class="muted">collected this month</span> ·
         <b id="fees-outstanding">—</b> <span class="muted">still outstanding</span> ·
         <b id="fees-unpaid">—</b> <span class="muted">challans unpaid</span></p>
-        <p style="margin-top: 10px"><button type="button" class="btn btn-dark btn-sm" id="fees-export">Download fees CSV</button></p>
+        <p style="margin-top: 10px"><button type="button" class="btn btn-dark btn-sm" id="fees-export"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>Download fees CSV</button></p>
       </div>
       <div class="panel">
         <div class="table-wrap">
@@ -165,7 +167,7 @@
   <div class="wrap">
     <div>
       <h3>The Scholars School</h3>
-      <p>College Road, Sahiwal, Punjab<br>Mon–Sat 08:00–14:30 · Session 2026–27<br>0321-5550142</p>
+      <p><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>College Road, Sahiwal, Punjab<br>Mon–Sat 08:00–14:30 · Session 2026–27<br><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg><a href="tel:03215550142">0321-5550142</a><br><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg><a href="mailto:admissions@scholarsschool.edu.pk">admissions@scholarsschool.edu.pk</a></p>
     </div>
     <div>
       <h3>Good to know</h3>

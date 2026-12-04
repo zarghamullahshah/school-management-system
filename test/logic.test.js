@@ -99,6 +99,34 @@ test('markAttendance upserts one record per pupil per date', () => {
   assert.equal(S.attendanceFor(res.records, 'c6a', TODAY).length, 0);
 });
 
+test('registerSummary counts the register against the roll, not the marked pupils', () => {
+  const pupils = [student('SCH-1001', 'c1'), student('SCH-1002', 'c1'), student('SCH-1003', 'c1')];
+  const recs = [
+    { studentId: 'SCH-1001', classId: 'c1', date: TODAY, status: 'present' },
+    { studentId: 'SCH-1002', classId: 'c1', date: TODAY, status: 'absent' },
+    { studentId: 'SCH-1001', classId: 'c1', date: '2026-11-28', status: 'present' }, // another day: ignored
+    { studentId: 'SCH-9999', classId: 'c1', date: TODAY, status: 'present' }, // not on the roll: ignored
+  ];
+  const s = S.registerSummary(recs, pupils, TODAY);
+  assert.equal(s.present, 1);
+  assert.equal(s.absent, 1);
+  assert.equal(s.leave, 0);
+  assert.equal(s.marked, 2); // two of the three pupils marked
+  assert.equal(s.total, 3); // the roll, not the marked count
+  assert.equal(s.pct, 33.3); // 1 present of 3 on roll
+  const none = S.registerSummary([], pupils, TODAY);
+  assert.equal(none.marked, 0);
+  assert.equal(none.total, 3);
+  assert.equal(none.pct, 0);
+  assert.equal(S.registerSummary([], [], TODAY).pct, null);
+});
+
+test('monthLabel names the month', () => {
+  assert.equal(S.monthLabel('2026-11'), 'November 2026');
+  assert.equal(S.monthLabel('2026-12'), 'December 2026');
+  assert.equal(S.monthLabel('bogus'), 'bogus');
+});
+
 test('attendanceSummary counts present, absent and leave, and the percentage', () => {
   const recs = [
     { status: 'present' }, { status: 'present' }, { status: 'present' }, { status: 'present' },
@@ -185,16 +213,17 @@ test('month collection, outstanding and unpaid count use paid status only', () =
   assert.equal(S.monthCollection([], MONTH), 0);
 });
 
-test('seed state: 48 pupils, 8 per class, 8 teachers, 48 challans', () => {
+test('seed state: 48 pupils, 8 per class, 8 teachers, 48 challans per month', () => {
   const st = S.seedState();
   assert.equal(st.students.length, 48);
   assert.equal(S.CLASSES.length, 6);
   assert.equal(S.TEACHERS.length, 8);
   S.CLASSES.forEach((c) => assert.equal(S.studentsInClass(st.students, c.id).length, 8));
-  assert.equal(st.challans.length, 48);
-  assert.ok(st.challans.every((c) => c.month === MONTH));
+  assert.equal(st.challans.length, 96); // November + December
+  assert.equal(S.monthChallans(st.challans, MONTH).length, 48);
+  assert.equal(S.monthChallans(st.challans, S.CHALLAN_MONTH_DEC).length, 48);
   assert.ok(st.challans.every((c) => c.amount === S.feeForClass(S.studentById(st.students, c.studentId).classId)));
-  const paid = st.challans.filter((c) => c.status === 'paid');
+  const paid = S.monthChallans(st.challans, MONTH).filter((c) => c.status === 'paid');
   assert.equal(paid.length, 36);
   assert.ok(paid.every((c) => c.paidDate && c.method));
   assert.equal(S.monthUnpaidCount(st.challans, MONTH), 12);
@@ -204,13 +233,37 @@ test('seed fees: Rs 132,000 collected in November, Rs 44,000 outstanding', () =>
   const st = S.seedState();
   assert.equal(S.monthCollection(st.challans, MONTH), 132000);
   assert.equal(S.monthOutstanding(st.challans, MONTH), 44000);
-  /* Six paid challans per class: 6 x (2,500 + 2,500 + 3,500 + 3,500
+  /* Six paid challans per class in November: 6 x (2,500 + 2,500 + 3,500 + 3,500
      + 4,500 + 5,500) = 6 x 22,000. */
   S.CLASSES.forEach((c) => {
-    const mine = st.challans.filter((ch) => S.studentById(st.students, ch.studentId).classId === c.id);
+    const mine = S.monthChallans(st.challans, MONTH)
+      .filter((ch) => S.studentById(st.students, ch.studentId).classId === c.id);
     assert.equal(mine.filter((ch) => ch.status === 'paid').length, 6);
     assert.equal(mine.filter((ch) => ch.status !== 'paid').length, 2);
   });
+});
+
+test('seed fees: December has just begun — 12 paid early, 36 unpaid', () => {
+  const st = S.seedState();
+  const dec = S.CHALLAN_MONTH_DEC;
+  assert.equal(S.monthCollection(st.challans, dec), 44000);
+  assert.equal(S.monthOutstanding(st.challans, dec), 132000);
+  assert.equal(S.monthUnpaidCount(st.challans, dec), 36);
+  const paid = S.monthChallans(st.challans, dec).filter((c) => c.status === 'paid');
+  assert.equal(paid.length, 12);
+  assert.ok(paid.every((c) => c.dueDate === S.CHALLAN_DUE_DEC && c.paidDate && c.paidDate < '2026-12-04'));
+  S.CLASSES.forEach((c) => {
+    const mine = S.monthChallans(st.challans, dec)
+      .filter((ch) => S.studentById(st.students, ch.studentId).classId === c.id);
+    assert.equal(mine.filter((ch) => ch.status === 'paid').length, 2);
+    assert.equal(mine.filter((ch) => ch.status !== 'paid').length, 6);
+  });
+});
+
+test('fee levels name the classes the school actually runs', () => {
+  assert.equal(S.feeByLevel('primary').range, 'Class 1 & Class 5');
+  assert.equal(S.feeByLevel('middle').range, 'Class 6-A');
+  assert.equal(S.feeByLevel('matric').range, 'Class 10');
 });
 
 test('seed attendance: 48 records, 40 present, 2 absent, 6 on leave', () => {

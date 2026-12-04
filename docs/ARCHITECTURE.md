@@ -24,8 +24,8 @@
 ```
 
 Fee levels: Early Years Rs 2,500 (Playgroup–KG), Primary
-Rs 3,500 (Class 1–5), Middle Rs 4,500 (Class 6–8), Matric
-Rs 5,500 (Class 9–10). Classes (6) and teachers (8) are fixed
+Rs 3,500 (Class 1 & Class 5), Middle Rs 4,500 (Class 6-A), Matric
+Rs 5,500 (Class 10). Classes (6) and teachers (8) are fixed
 reference data in `js/store.js`, not stored state.
 
 A challan's *display* status is derived, never stored: `paid`
@@ -39,9 +39,13 @@ otherwise `unpaid`.
   issues a challan for the current month at once, amount from the
   class fee plan, due on the 10th.
 - Attendance: one record per pupil per date; marking again
-  replaces the status. The register is taken per class. Class
-  attendance % is present as a share of all records for that
-  class, to one decimal place; no records means no percentage.
+  replaces the status. The register is taken per class and is
+  counted against the roll, not the marked pupils:
+  `registerSummary(records, pupils, date)` returns present /
+  absent / leave / marked / total, where total is the class (8)
+  or the whole school (48). Class attendance % is present as a
+  share of all records for that class, to one decimal place; no
+  records means no percentage.
 - School days are Monday to Saturday; Sundays are skipped when
   computing the last 3 school days.
 - A challan can only be issued once per pupil per month. Paying
@@ -50,21 +54,22 @@ otherwise `unpaid`.
   = the rest.
 - Removing a pupil removes their challans and register entries.
 - Seed data (48 pupils, 8 per class; November 2026 challans with
-  36 paid — seed index a multiple of 4 plus 3 is unpaid — and
-  attendance for the last 3 school days for Class 1 and Class 6-A
+  36 paid — seed index a multiple of 4 plus 3 is unpaid — December
+  2026 challans with 12 paid early — seed index a multiple of 4 —
+  and attendance for the last 3 school days for Class 1 and Class 6-A
   on the rule absent when `(pupilIndex + daysAgo) % 10 === 0`,
   on leave when `(pupilIndex + daysAgo) % 7 === 0`) is generated
   relative to the day the page first loads, so the landing
   numbers — 48 pupils, 6 classes, 8 teachers, 83.3% attendance,
-  Rs 132,000 collected — are computed from the seed, never typed.
+  this month's collection — are computed from the seed, never typed.
   Tests pin them.
 
 ## Flows
 
 - **Visitor** (index): photo hero, class cards, teacher cards,
-  fee cards, photo band, how it works, finale. Everything on
+  fee cards, how it works, finale. Everything on
   the page is in the HTML; JavaScript only animates the counters
-  and fills the live "present today" and "November fees" lines.
+  and fills the live "present today" and "this month's fees" lines.
 - **Principal / office** (app): four tabs. Students — search,
   filter by a teacher's classes, enrol, remove. Attendance —
   class and date, mark present / absent / leave, class % and
@@ -72,8 +77,8 @@ otherwise `unpaid`.
   pills, mark paid, collected / outstanding totals, CSV export.
   Teachers — the eight teachers with classes and subjects;
   "View roster" filters the pupil list to that teacher's
-  classes. KPIs on top: pupils on roll, present today, November
-  collection, unpaid challans.
+  classes. KPIs on top: pupils on roll, present today, this
+  month's collection, unpaid challans.
 - All pages read and write the same store, so an enrolment in
   the app moves the pupil count, the challans and the register
   at once.

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="The Scholars School logo">
+  <rect width="64" height="64" rx="14" fill="#1f5c38"/>
+  <path d="M32 20c-5.5-4.5-13-5.5-19-3.5v28c6-2 13.5-1 19 3.5 5.5-4.5 13-5.5 19-3.5v-28c-6-2-13.5-1-19 3.5z" fill="#f6f1e3"/>
+  <path d="M32 20v28" stroke="#1f5c38" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

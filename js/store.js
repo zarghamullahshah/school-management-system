@@ -14,12 +14,12 @@
 var FEE_LEVELS = [
   { id: 'early', name: 'Early Years', range: 'Playgroup – KG', fee: 2500,
     blurb: 'Playgroup and KG: learning through play, phonics and numbers.' },
-  { id: 'primary', name: 'Primary', range: 'Class 1 – 5', fee: 3500,
-    blurb: 'Classes 1 to 5: English, Urdu, maths and science, every day.' },
-  { id: 'middle', name: 'Middle', range: 'Class 6 – 8', fee: 4500,
-    blurb: 'Classes 6 to 8: subject teachers, weekly tests, spoken English.' },
-  { id: 'matric', name: 'Matric', range: 'Class 9 – 10', fee: 5500,
-    blurb: 'Classes 9 and 10: board exam preparation, past papers, revision.' }
+  { id: 'primary', name: 'Primary', range: 'Class 1 & Class 5', fee: 3500,
+    blurb: 'Class 1 and Class 5: English, Urdu, maths and science, every day.' },
+  { id: 'middle', name: 'Middle', range: 'Class 6-A', fee: 4500,
+    blurb: 'Class 6-A: subject teachers, weekly tests, spoken English.' },
+  { id: 'matric', name: 'Matric', range: 'Class 10', fee: 5500,
+    blurb: 'Class 10: board exam preparation, past papers, revision.' }
 ];
 
 function feeByLevel(id) {
@@ -65,17 +65,17 @@ function feeForClass(classId) {
 var TEACHERS = [
   { id: 't-ayesha', name: 'Ayesha Khan', role: 'Class teacher, Playgroup',
     subjects: 'Early years · phonics · numbers', years: 9,
-    classIds: ['playgroup'], photo: 'assets/teacher-ayesha.jpg' },
+    classIds: ['playgroup'] },
   { id: 't-fatima', name: 'Fatima Zahra', role: 'Class teacher, KG',
     subjects: 'Early years · Urdu · rhymes', years: 7, classIds: ['kg'] },
   { id: 't-rabia', name: 'Rabia Anwar', role: 'Class teacher, Class 1',
     subjects: 'English · Urdu', years: 6, classIds: ['c1'] },
   { id: 't-bilal', name: 'Bilal Ahmed', role: 'Mathematics, Class 5',
-    subjects: 'Mathematics', years: 8, classIds: ['c5'], photo: 'assets/teacher-bilal.jpg' },
+    subjects: 'Mathematics', years: 8, classIds: ['c5'] },
   { id: 't-usman', name: 'Usman Tariq', role: 'Science, Class 5',
     subjects: 'General science', years: 5, classIds: ['c5'] },
   { id: 't-maryam', name: 'Maryam Nawaz', role: 'English, Class 6-A',
-    subjects: 'English', years: 10, classIds: ['c6a'], photo: 'assets/teacher-maryam.jpg' },
+    subjects: 'English', years: 10, classIds: ['c6a'] },
   { id: 't-hassan', name: 'Hassan Raza', role: 'Mathematics, Class 6-A',
     subjects: 'Mathematics', years: 7, classIds: ['c6a'] },
   { id: 't-ahmed', name: 'Ahmed Raza', role: 'Physics, Class 10',
@@ -240,11 +240,47 @@ function classAttendance(records, classId, dates) {
   return attendanceSummary(list);
 }
 
+/* The register for one date, counted against the roll — not against
+   the pupils who happen to be marked. { present, absent, leave,
+   marked, total, pct }: total is the pupils passed in (a class of 8,
+   or all 48 on roll), marked is how many of them have a record for
+   that date, and pct is present as a share of the roll, to one
+   decimal place (null when the roll is empty). A class that has not
+   taken the register yet reads 0 marked of 8 — never 0 of 0 — and
+   the whole-school headline reads present of 48. */
+function registerSummary(records, pupils, date) {
+  var ids = {};
+  pupils.forEach(function (s) { ids[s.id] = true; });
+  var s = { present: 0, absent: 0, leave: 0, marked: 0, total: pupils.length, pct: null };
+  records.forEach(function (r) {
+    if (r.date !== date || !ids[r.studentId]) return;
+    s.marked++;
+    if (r.status === 'present') s.present++;
+    else if (r.status === 'absent') s.absent++;
+    else if (r.status === 'leave') s.leave++;
+  });
+  if (s.total > 0) s.pct = Math.round((s.present / s.total) * 1000) / 10;
+  return s;
+}
+
+var MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December'];
+
+/* '2026-12' -> 'December 2026'. Unknown shapes come back unchanged. */
+function monthLabel(month) {
+  var parts = String(month || '').split('-');
+  var y = parseInt(parts[0], 10), m = parseInt(parts[1], 10);
+  if (!y || !m || m < 1 || m > 12) return month;
+  return MONTH_NAMES[m - 1] + ' ' + y;
+}
+
 /* ================= Fee challans ================= */
 
 var PAYMENT_METHODS = ['cash', 'JazzCash', 'bank transfer'];
 var CHALLAN_MONTH = '2026-11'; /* the seeded fee month */
 var CHALLAN_DUE = '2026-11-10';
+var CHALLAN_MONTH_DEC = '2026-12'; /* the current month, seeded below */
+var CHALLAN_DUE_DEC = '2026-12-10';
 
 function challanFor(challans, studentId, month) {
   return challans.find(function (c) {
@@ -447,6 +483,22 @@ function seedState() {
     });
   });
 
+  /* December 2026 challans: the month has just begun, so only the
+     early payers have paid — pupils whose seed index is a multiple
+     of 4, 12 paid on the 1st–3rd, 36 unpaid, due 10 December. */
+  students.forEach(function (s, i) {
+    var paidDec = (i % 4) === 0;
+    challans.push({
+      id: 'ch-' + s.id + '-' + CHALLAN_MONTH_DEC,
+      studentId: s.id, month: CHALLAN_MONTH_DEC,
+      amount: feeForClass(s.classId),
+      dueDate: CHALLAN_DUE_DEC,
+      status: paidDec ? 'paid' : 'unpaid',
+      paidDate: paidDec ? '2026-12-' + String(1 + (i % 3)).padStart(2, '0') : null,
+      method: paidDec ? PAYMENT_METHODS[i % PAYMENT_METHODS.length] : null
+    });
+  });
+
   /* Attendance for the last 3 school days, for Class 1 and
      Class 6-A. Pupil j on day d (0 = today) is absent when
      (j + d) % 10 === 0, on leave when (j + d) % 7 === 0, otherwise
@@ -505,7 +557,8 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     FEE_LEVELS: FEE_LEVELS, CLASSES: CLASSES, TEACHERS: TEACHERS,
     PAYMENT_METHODS: PAYMENT_METHODS, ATTENDANCE_STATUSES: ATTENDANCE_STATUSES,
-    CHALLAN_MONTH: CHALLAN_MONTH, CHALLAN_DUE: CHALLAN_DUE, STORE_KEY: STORE_KEY,
+    CHALLAN_MONTH: CHALLAN_MONTH, CHALLAN_DUE: CHALLAN_DUE,
+    CHALLAN_MONTH_DEC: CHALLAN_MONTH_DEC, CHALLAN_DUE_DEC: CHALLAN_DUE_DEC, STORE_KEY: STORE_KEY,
     feeByLevel: feeByLevel, feeForClass: feeForClass,
     classById: classById, teacherById: teacherById, classesOfTeacher: classesOfTeacher,
     parseDate: parseDate, fmtDate: fmtDate, todayStr: todayStr,
@@ -516,6 +569,7 @@ if (typeof module !== 'undefined' && module.exports) {
     removeStudent: removeStudent, searchStudents: searchStudents,
     markAttendance: markAttendance, attendanceFor: attendanceFor,
     attendanceSummary: attendanceSummary, classAttendance: classAttendance,
+    registerSummary: registerSummary, monthLabel: monthLabel,
     challanFor: challanFor, issueChallan: issueChallan,
     issueChallansForMonth: issueChallansForMonth,
     challanStatus: challanStatus, markPaid: markPaid,
