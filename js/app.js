@@ -61,9 +61,37 @@
 
   /* ---------- Students ---------- */
 
+  /* Pager shared by the Students and Fees tables: 15 rows a page.
+     It slices the already-filtered list, so search and filters keep
+     working across pages — page 2 of a search is the search's page 2. */
+  var PAGE_SIZE = 15;
+  function paginate(list, page) {
+    var total = list.length;
+    var pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    page = Math.min(Math.max(1, page || 1), pages);
+    var from = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+    var to = Math.min(page * PAGE_SIZE, total);
+    return {
+      rows: total === 0 ? [] : list.slice(from - 1, to),
+      page: page, pages: pages, total: total, from: from, to: to
+    };
+  }
+  function renderPager(id, paged, noun, go) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.innerHTML = '<span class="muted small">Showing ' + paged.from + '–' + paged.to + ' of ' + paged.total +
+      ' ' + noun + ' · Page ' + paged.page + ' of ' + paged.pages + '</span>' +
+      '<span><button type="button" class="mini-btn" data-page="prev"' + (paged.page <= 1 ? ' disabled' : '') +
+      '>← Previous</button> <button type="button" class="mini-btn" data-page="next"' +
+      (paged.page >= paged.pages ? ' disabled' : '') + '>Next →</button></span>';
+    el.querySelector('[data-page="prev"]').addEventListener('click', function () { go(paged.page - 1); });
+    el.querySelector('[data-page="next"]').addEventListener('click', function () { go(paged.page + 1); });
+  }
+
   var studentSearch = document.getElementById('student-search');
   var classFilter = document.getElementById('class-filter');
   var teacherFilter = document.getElementById('teacher-filter');
+  var studentPage = 1;
 
   function fillClassSelects() {
     var opts = CLASSES.map(function (c) {
@@ -95,14 +123,18 @@
       var ids = t.classIds;
       list = list.filter(function (s) { return ids.indexOf(s.classId) !== -1; });
     }
+    var paged = paginate(list, studentPage);
+    studentPage = paged.page;
     var body = document.getElementById('students-body');
-    body.innerHTML = list.length ? list.map(function (s) {
+    body.innerHTML = paged.rows.length ? paged.rows.map(function (s) {
       var cls = classById(s.classId);
       return '<tr><td><b>' + s.id + '</b></td><td>' + esc(s.name) + '</td><td>' + esc(s.guardian) +
         '</td><td>' + esc(s.phone) + '</td><td>' + (cls ? esc(cls.name) : s.classId) +
         '</td><td>' + formatRs(feeForClass(s.classId)) + '</td><td>' + s.admittedDate +
         '</td><td><button type="button" class="mini-btn" data-del="' + s.id + '">Remove</button></td></tr>';
     }).join('') : '<tr><td colspan="8" class="muted">No pupils match that search.</td></tr>';
+
+    renderPager('students-pager', paged, 'pupils', function (p) { studentPage = p; renderStudents(); });
 
     body.querySelectorAll('[data-del]').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -120,9 +152,9 @@
     });
   }
 
-  studentSearch.addEventListener('input', renderStudents);
-  classFilter.addEventListener('change', renderStudents);
-  teacherFilter.addEventListener('change', renderStudents);
+  studentSearch.addEventListener('input', function () { studentPage = 1; renderStudents(); });
+  classFilter.addEventListener('change', function () { studentPage = 1; renderStudents(); });
+  teacherFilter.addEventListener('change', function () { studentPage = 1; renderStudents(); });
 
   document.getElementById('enrol-form').addEventListener('submit', function (e) {
     e.preventDefault();
@@ -269,6 +301,7 @@
   /* ---------- Fees ---------- */
 
   var feesMonth = document.getElementById('fees-month');
+  var feesPage = 1;
 
   function feeMonths() {
     var months = {};
@@ -289,8 +322,10 @@
     document.getElementById('fees-month-label').textContent = month;
     var list = monthChallans(state.challans, month)
       .slice().sort(function (a, b) { return a.studentId < b.studentId ? -1 : 1; });
+    var paged = paginate(list, feesPage);
+    feesPage = paged.page;
     var body = document.getElementById('fees-body');
-    body.innerHTML = list.length ? list.map(function (c) {
+    body.innerHTML = paged.rows.length ? paged.rows.map(function (c) {
       var s = studentById(state.students, c.studentId);
       var cls = s ? classById(s.classId) : null;
       var st = challanStatus(c, today);
@@ -304,6 +339,8 @@
         '</td><td><span class="status ' + st + '">' + st + '</span></td><td>' + esc(c.method || '—') +
         '</td><td>' + action + '</td></tr>';
     }).join('') : '<tr><td colspan="8" class="muted">No challans for this month yet.</td></tr>';
+
+    renderPager('fees-pager', paged, 'challans', function (p) { feesPage = p; renderFees(); });
 
     body.querySelectorAll('[data-pay]').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -326,7 +363,7 @@
     document.getElementById('fees-unpaid').textContent = monthUnpaidCount(state.challans, month);
   }
 
-  feesMonth.addEventListener('change', renderFees);
+  feesMonth.addEventListener('change', function () { feesPage = 1; renderFees(); });
 
   document.getElementById('fees-export').addEventListener('click', function () {
     var month = feesMonth.value || thisMonth;

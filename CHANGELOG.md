@@ -4,6 +4,7 @@
 
 ### Added
 
+- Page the Students and Fees tables (2026-12-07): both rendered all 48 rows with no pager. Both now page at 15 rows through a shared `paginate()` helper, so search and filters keep working across pages, and changing the search, class, teacher or fees-month filter resets to page 1. Both footers now link "College Road, Sahiwal, Punjab" to a Google Maps search for the school.
 - Classes tab in the school app: one card per class (Playgroup, KG,
   Class 1, Class 5, Class 6-A, Class 10) with its photo, room, class
   teacher, monthly fee and pupils on roll, live from the store — an
