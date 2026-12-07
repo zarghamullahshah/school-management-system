@@ -550,14 +550,16 @@ function seedState() {
     });
   });
 
-  /* Attendance for the last 3 school days, for Class 1 and
-     Class 6-A. Pupil j on day d (0 = today) is absent when
-     (j + d) % 10 === 0, on leave when (j + d) % 7 === 0, otherwise
-     present. That is 40 present, 2 absent and 6 on leave out of
-     48 records — 83.3% attendance, computed, never typed. */
+  /* Attendance for the last 3 school days, for every class. Pupil j
+     on day d (0 = today) is absent when (j + d) % 10 === 0, on leave
+     when (j + d) % 7 === 0, otherwise present. That is 120 present,
+     6 absent and 18 on leave out of 144 records — 83.3% attendance,
+     computed, never typed. Every class has a marked register, so the
+     Attendance tab opens on Playgroup with real numbers instead of
+     "No register taken yet". */
   var attendance = [];
   var days = lastSchoolDays(3, today);
-  ['c1', 'c6a'].forEach(function (classId) {
+  ['playgroup', 'kg', 'c1', 'c5', 'c6a', 'c10'].forEach(function (classId) {
     var pupils = studentsInClass(students, classId);
     days.forEach(function (date, d) {
       pupils.forEach(function (s, j) {

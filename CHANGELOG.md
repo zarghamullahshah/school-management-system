@@ -22,6 +22,14 @@
 
 ### Fixed
 
+- Attendance opens on a real register now: only Class 1 and Class
+  6-A had seeded registers, so the Attendance tab defaulted to
+  Playgroup and showed "No register taken yet" with "0 present of
+  0" — while the hero claimed 83.3% attendance. All six classes
+  now have seeded registers for the last 3 school days (144
+  records: 120 present, 6 absent, 18 on leave — still 83.3%), so
+  Playgroup opens marked and its week figure matches the hero.
+  Pinned by the updated seed test.
 - Attendance headline counted marked pupils instead of the roll: the
   KPI said "12 of 16 present today" while the register said no
   register had been taken, and the denominator grew with every mark.

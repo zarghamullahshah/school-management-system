@@ -308,27 +308,35 @@ test('classesSummary lists all six real classes with live pupil counts', () => {
   assert.equal(after[0].pupils, 8);
 });
 
-test('seed attendance: 48 records, 40 present, 2 absent, 6 on leave', () => {
+test('seed attendance: 144 records, 120 present, 6 absent, 18 on leave', () => {
   const st = S.seedState();
   /* Latest school day in the seed, not the calendar day: the school
      runs Monday to Saturday, so on a Sunday there is no register. */
   const today = S.lastSchoolDays(1)[0];
   const days = S.lastSchoolDays(3, today);
-  assert.equal(st.attendance.length, 48);
+  assert.equal(st.attendance.length, 144);
   const s = S.attendanceSummary(st.attendance);
-  assert.equal(s.present, 40);
-  assert.equal(s.absent, 2);
-  assert.equal(s.leave, 6);
+  assert.equal(s.present, 120);
+  assert.equal(s.absent, 6);
+  assert.equal(s.leave, 18);
   assert.equal(s.pct, 83.3);
-  /* Each register class has 8 pupils on each of the 3 school days. */
-  assert.equal(S.classAttendance(st.attendance, 'c1', days).total, 24);
-  assert.equal(S.classAttendance(st.attendance, 'c6a', days).total, 24);
-  /* Latest school day: 12 present of 16 across the two register classes. */
+  /* Each class has 8 pupils on each of the 3 school days. */
+  S.CLASSES.forEach((c) => {
+    assert.equal(S.classAttendance(st.attendance, c.id, days).total, 24);
+    assert.equal(S.classAttendance(st.attendance, c.id, days).pct, 83.3);
+  });
+  /* Latest school day: 36 present of 48 across all six classes. */
   const todays = S.attendanceSummary(st.attendance.filter((r) => r.date === today));
-  assert.equal(todays.total, 16);
-  assert.equal(todays.present, 12);
-  assert.equal(todays.absent, 2);
-  assert.equal(todays.leave, 2);
+  assert.equal(todays.total, 48);
+  assert.equal(todays.present, 36);
+  assert.equal(todays.absent, 6);
+  assert.equal(todays.leave, 6);
+  /* The Attendance tab opens on the first class, Playgroup — it must
+     have a marked register and a week figure, not "No register taken
+     yet" and 0 present of 0. That is what the hero's 83.3% shows. */
+  const first = S.CLASSES[0].id;
+  assert.equal(S.classAttendance(st.attendance, first, days).present, 20);
+  assert.equal(S.classAttendance(st.attendance, first, days).pct, 83.3);
 });
 
 test('formatRs uses Pakistani grouping', () => {

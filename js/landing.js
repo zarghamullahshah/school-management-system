@@ -9,9 +9,8 @@
   var today = todayStr();
   var thisMonth = today.slice(0, 7);
 
-  /* Today's register, counted against the whole roll: 12 present
-     of 48 on roll — never 12 of the 16 pupils who happen to be
-     marked in the two seeded register classes. */
+  /* Today's register, counted against the whole roll: 36 present
+     of 48 on roll — every pupil is marked, all six classes seeded. */
   var line = document.getElementById('today-line');
   if (line) {
     var day = registerSummary(state.attendance, state.students, today);
