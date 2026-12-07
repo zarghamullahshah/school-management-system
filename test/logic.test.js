@@ -266,9 +266,53 @@ test('fee levels name the classes the school actually runs', () => {
   assert.equal(S.feeByLevel('matric').range, 'Class 10');
 });
 
+test('classByName finds a class by name or id, case-insensitively', () => {
+  assert.equal(S.classByName('Class 1').id, 'c1');
+  assert.equal(S.classByName('class 10').id, 'c10');
+  assert.equal(S.classByName('  Playgroup ').id, 'playgroup');
+  assert.equal(S.classByName('c6a').id, 'c6a');
+  assert.equal(S.classByName('Class 6-A').id, 'c6a');
+  assert.equal(S.classByName('Class 2'), null); // the school runs no Class 2
+  assert.equal(S.classByName(''), null);
+  assert.equal(S.classByName(null), null);
+});
+
+test('parseEnrolParam resolves the landing enrol links to a class id', () => {
+  assert.equal(S.parseEnrolParam('?enrol=Class%201'), 'c1');
+  assert.equal(S.parseEnrolParam('enrol=Class 10'), 'c10');
+  assert.equal(S.parseEnrolParam('?enrol=c6a'), 'c6a');
+  assert.equal(S.parseEnrolParam('?enrol=Playgroup'), 'playgroup');
+  assert.equal(S.parseEnrolParam('?enrol=Class%202'), null); // no such class
+  assert.equal(S.parseEnrolParam('?level=primary'), null); // level is not enrol
+  assert.equal(S.parseEnrolParam(''), null);
+  assert.equal(S.parseEnrolParam('?enrol=%'), null); // malformed encoding: no crash
+});
+
+test('classesSummary lists all six real classes with live pupil counts', () => {
+  const st = S.seedState();
+  const rows = S.classesSummary(st.students);
+  assert.deepEqual(rows.map((r) => r.name),
+    ['Playgroup', 'KG', 'Class 1', 'Class 5', 'Class 6-A', 'Class 10']);
+  rows.forEach((r) => {
+    assert.equal(r.pupils, 8);
+    assert.equal(r.fee, S.feeForClass(r.id));
+  });
+  assert.equal(rows[0].teacherName, 'Ayesha Khan');
+  assert.equal(rows[0].room, 'Room 1');
+  assert.equal(rows[5].teacherName, 'Ahmed Raza');
+  assert.equal(rows[5].levelName, 'Matric');
+  /* A new enrolment moves the count for that class only. */
+  const res = S.enrolStudent(st.students, { name: 'Extra', guardian: 'G', phone: '1', classId: 'c1' }, TODAY);
+  const after = S.classesSummary(res.students);
+  assert.equal(after[2].pupils, 9);
+  assert.equal(after[0].pupils, 8);
+});
+
 test('seed attendance: 48 records, 40 present, 2 absent, 6 on leave', () => {
   const st = S.seedState();
-  const today = S.todayStr(); // seed-relative, see the test above
+  /* Latest school day in the seed, not the calendar day: the school
+     runs Monday to Saturday, so on a Sunday there is no register. */
+  const today = S.lastSchoolDays(1)[0];
   const days = S.lastSchoolDays(3, today);
   assert.equal(st.attendance.length, 48);
   const s = S.attendanceSummary(st.attendance);
@@ -279,7 +323,7 @@ test('seed attendance: 48 records, 40 present, 2 absent, 6 on leave', () => {
   /* Each register class has 8 pupils on each of the 3 school days. */
   assert.equal(S.classAttendance(st.attendance, 'c1', days).total, 24);
   assert.equal(S.classAttendance(st.attendance, 'c6a', days).total, 24);
-  /* Today: 12 present of 16 across the two register classes. */
+  /* Latest school day: 12 present of 16 across the two register classes. */
   const todays = S.attendanceSummary(st.attendance.filter((r) => r.date === today));
   assert.equal(todays.total, 16);
   assert.equal(todays.present, 12);

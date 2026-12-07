@@ -70,8 +70,11 @@ otherwise `unpaid`.
   fee cards, how it works, finale. Everything on
   the page is in the HTML; JavaScript only animates the counters
   and fills the live "present today" and "this month's fees" lines.
-- **Principal / office** (app): four tabs. Students — search,
-  filter by a teacher's classes, enrol, remove. Attendance —
+- **Principal / office** (app): five tabs. Students — search,
+  filter by class or a teacher's classes, enrol, remove. Classes —
+  one card per class with room, teacher, fee and pupils on roll;
+  "View roster", "Take register" and "Enrol here" jump to the right
+  view with that class already chosen. Attendance —
   class and date, mark present / absent / leave, class % and
   CSV export. Fees — month selector, challan table with status
   pills, mark paid, collected / outstanding totals, CSV export.

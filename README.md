@@ -11,17 +11,24 @@ school office.
 
 - **Landing page** (`index.html`) — full-bleed photo hero, a class
   marquee, six photo class cards (one per class, Playgroup to
-  Class 10) with monthly fees, eight teacher cards with monogram
+  Class 10) with monthly fees and an "Enrol a child" button that
+  opens the Admit form with that class preselected, eight teacher
+  cards with monogram
   tiles, four fee cards by level, how it works and a giant-type
   finale. Every number on the page comes from the seed data
   (48 pupils, 6 classes, 8 teachers, 83.3% attendance this week,
   this month's collection and unpaid challans) and is pinned by tests.
 - **School app** (`app.html`) — KPIs on top (pupils on roll,
   present today counted against the whole roll, this month's
-  collection, unpaid challans) and four tabs:
-  - **Students** — search, filter by a teacher's classes, enrol a
+  collection, unpaid challans) and five tabs:
+  - **Students** — search, filter by class or by a teacher's classes, enrol a
     pupil (name, guardian, phone, class — gets a student ID like
     SCH-1049 and a challan for the current month at once), remove.
+  - **Classes** — one card per class with its photo, room, class
+    teacher, monthly fee and pupils on roll; "View roster" opens
+    the pupil list for that class, "Take register" opens its
+    register, "Enrol here" opens the Admit form with the class
+    already chosen.
   - **Attendance** — pick a class and a date, mark every pupil
     present / absent / on leave; the register is saved per date
     and marking again replaces the earlier mark. The summary
@@ -53,16 +60,17 @@ python3 -m http.server 8000
 node --test test/logic.test.js
 ```
 
-20 tests cover fee levels and the fee for every class, school-day
+27 tests cover fee levels and the fee for every class, school-day
 math (Sundays skipped), enrolment and student IDs, pupil search,
 attendance upserts and percentages, challan status (unpaid /
 overdue past the due date / paid), paying a challan, issuing
 challans without duplicates, monthly collection and outstanding
-totals, both CSV exports and `formatRs`. Three more pin the seed
-(48 pupils, 8 per class, 36 of 48 November challans paid,
-Rs 132,000 collected, 40 present of 48 register records) and the
-landing page's numbers to that seed, so the stats can never drift
-from the real data.
+totals, both CSV exports, `formatRs`, class lookup, the `?enrol=`
+deep links and the per-class summaries behind the Classes tab.
+Five more pin the seed (48 pupils, 8 per class, 36 of 48 November
+challans paid, Rs 132,000 collected, 40 present of 48 register
+records) and the landing page's numbers to that seed, so the stats
+can never drift from the real data.
 
 ## Structure
 
@@ -71,7 +79,7 @@ school-management-system/
 ├── index.html          landing page (photo hero, class marquee,
 │                       photo class cards, teacher cards, fee cards,
 │                       how it works, finale)
-├── app.html            school app: students, attendance, fees, teachers
+├── app.html            school app: students, classes, attendance, fees, teachers
 ├── assets/             local photos (Pexels free stock) + CREDITS.md
 ├── css/
 │   └── main.css        tokens, layout, motion (IntersectionObserver reveals,

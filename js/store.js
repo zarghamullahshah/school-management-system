@@ -53,6 +53,57 @@ function classById(id) {
   return CLASSES.find(function (c) { return c.id === id; }) || null;
 }
 
+/* Find a class by its name ('Class 1', 'class 10') or its id
+   ('c1'), ignoring case and extra spaces. Null when nothing
+   matches — a bad link never preselects the wrong class. */
+function classByName(value) {
+  var needle = String(value || '').trim().toLowerCase();
+  if (!needle) return null;
+  return CLASSES.find(function (c) {
+    return c.id.toLowerCase() === needle || c.name.toLowerCase() === needle;
+  }) || null;
+}
+
+/* 'app.html?enrol=Class%201' -> 'c1'. Reads the enrol query
+   parameter out of a query string and resolves it to a class id;
+   null when the parameter is missing or names no class. Pure, so
+   the landing's enrol links are covered by tests, not by clicking. */
+function parseEnrolParam(search) {
+  var q = String(search || '').replace(/^\?/, '');
+  var found = null;
+  q.split('&').forEach(function (pair) {
+    var kv = pair.split('=');
+    if (kv[0] === 'enrol' && found === null) {
+      found = kv.slice(1).join('=');
+    }
+  });
+  if (found == null) return null;
+  try {
+    var cls = classByName(decodeURIComponent(found.replace(/\+/g, ' ')));
+    return cls ? cls.id : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+/* One row per class, in class order: the class, its room and class
+   teacher, the monthly fee and how many pupils are on roll. The
+   Classes tab renders from this, so the counts can never drift
+   from the store. */
+function classesSummary(students) {
+  return CLASSES.map(function (c) {
+    var teacher = teacherById(c.teacherId);
+    var level = feeByLevel(c.levelId);
+    return {
+      id: c.id, name: c.name, room: c.room, photo: c.photo, desc: c.desc,
+      levelId: c.levelId, levelName: level ? level.name : '',
+      teacherId: c.teacherId, teacherName: teacher ? teacher.name : '',
+      fee: feeForClass(c.id),
+      pupils: studentsInClass(students, c.id).length
+    };
+  });
+}
+
 function feeForClass(classId) {
   var cls = classById(classId);
   if (!cls) return null;
@@ -560,7 +611,9 @@ if (typeof module !== 'undefined' && module.exports) {
     CHALLAN_MONTH: CHALLAN_MONTH, CHALLAN_DUE: CHALLAN_DUE,
     CHALLAN_MONTH_DEC: CHALLAN_MONTH_DEC, CHALLAN_DUE_DEC: CHALLAN_DUE_DEC, STORE_KEY: STORE_KEY,
     feeByLevel: feeByLevel, feeForClass: feeForClass,
-    classById: classById, teacherById: teacherById, classesOfTeacher: classesOfTeacher,
+    classById: classById, classByName: classByName,
+    parseEnrolParam: parseEnrolParam, classesSummary: classesSummary,
+    teacherById: teacherById, classesOfTeacher: classesOfTeacher,
     parseDate: parseDate, fmtDate: fmtDate, todayStr: todayStr,
     addDaysStr: addDaysStr, daysBetween: daysBetween,
     lastSchoolDays: lastSchoolDays, formatRs: formatRs,

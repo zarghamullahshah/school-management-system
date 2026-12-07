@@ -2,6 +2,24 @@
 
 ## [Unreleased]
 
+### Added
+
+- Classes tab in the school app: one card per class (Playgroup, KG,
+  Class 1, Class 5, Class 6-A, Class 10) with its photo, room, class
+  teacher, monthly fee and pupils on roll, live from the store — an
+  enrolment moves the count at once. "View roster" opens the pupil
+  list filtered to that class, "Take register" opens its register,
+  and "Enrol here" opens the Admit form with the class already
+  chosen. The Students tab gains a class filter to match, and
+  "View roster" on a teacher clears the class filter so the roster
+  is never hidden by an earlier filter.
+- The Admit form now preselects the exact class from the landing
+  page: every class card carries an "Enrol a child" button linking
+  to `app.html?enrol=Class%201` (and so on). New `parseEnrolParam`
+  and `classByName` in the store resolve the link to a class id;
+  a name that matches no class preselects nothing. The fee cards'
+  `?level=…` links keep working as before.
+
 ### Fixed
 
 - Attendance headline counted marked pupils instead of the roll: the
@@ -40,13 +58,15 @@
   to the nav, hero stats, class and teacher cards, fee cards, steps,
   app tabs and KPIs, footer and buttons.
 - Structure: "Enrol a child" buttons now preselect the fee level
-  (`app.html?level=…`); teacher and roster links deep-link to their
+  (`app.html?level=…`) and, from each class card, the exact class
+  (`app.html?enrol=…`); teacher and roster links deep-link to their
   tab (`?tab=…`); the register's class/date controls stick under the
   nav while scrolling a long register; the empty dark band between
   "How it works" and the finale is trimmed; the footer phone is a
   `tel:` link and an admissions email is added.
-- Tests: 24 passing (was 20) — new coverage for `registerSummary`,
-  `monthLabel`, the December seed and the fee-level ranges.
+- Tests: 27 passing (was 24) — new coverage for `classByName`,
+  `parseEnrolParam` and `classesSummary` (all six real classes,
+  live pupil counts, one enrolment moving one class only).
 
 ## 1.0.0 — 2026-11-30
 

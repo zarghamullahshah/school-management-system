@@ -30,8 +30,9 @@
   });
 
   /* Deep links from the landing page: app.html?tab=teachers opens
-     that tab; app.html?level=primary preselects the first class of
-     that fee level in the enrol form. */
+     that tab; app.html?enrol=Class%201 preselects that class in the
+     Admit form; app.html?level=primary preselects the first class of
+     that fee level. */
   var params = new URLSearchParams(window.location.search || '');
   var tabParam = params.get('tab');
   if (tabParam && tabBtns.some(function (b) { return b.getAttribute('data-tab') === tabParam; })) {
@@ -61,6 +62,7 @@
   /* ---------- Students ---------- */
 
   var studentSearch = document.getElementById('student-search');
+  var classFilter = document.getElementById('class-filter');
   var teacherFilter = document.getElementById('teacher-filter');
 
   function fillClassSelects() {
@@ -72,6 +74,10 @@
     document.getElementById('att-class').innerHTML = CLASSES.map(function (c) {
       return '<option value="' + c.id + '">' + esc(c.name) + '</option>';
     }).join('');
+    classFilter.innerHTML = '<option value="">All classes</option>' +
+      CLASSES.map(function (c) {
+        return '<option value="' + c.id + '">' + esc(c.name) + '</option>';
+      }).join('');
     teacherFilter.innerHTML = '<option value="">All classes</option>' +
       TEACHERS.map(function (t) {
         return '<option value="' + t.id + '">' + esc(t.name) + ' — ' +
@@ -81,6 +87,9 @@
 
   function renderStudents() {
     var list = searchStudents(state.students, studentSearch.value);
+    if (classFilter.value) {
+      list = list.filter(function (s) { return s.classId === classFilter.value; });
+    }
     var t = teacherById(teacherFilter.value);
     if (t) {
       var ids = t.classIds;
@@ -112,6 +121,7 @@
   }
 
   studentSearch.addEventListener('input', renderStudents);
+  classFilter.addEventListener('change', renderStudents);
   teacherFilter.addEventListener('change', renderStudents);
 
   document.getElementById('enrol-form').addEventListener('submit', function (e) {
@@ -135,6 +145,63 @@
     showToast(res.student.name + ' enrolled in ' + classById(classId).name +
       ' (' + res.student.id + ') — challan ' + formatRs(feeForClass(classId)) + ' issued.');
   });
+
+  /* ---------- Classes ---------- */
+
+  /* One card per class: photo, room, class teacher, monthly fee and
+     the pupils on roll, live from the store — an enrolment moves the
+     count at once. */
+  function renderClasses() {
+    var box = document.getElementById('classes-list');
+    box.innerHTML = classesSummary(state.students).map(function (c) {
+      return '<article class="card photo-card">' +
+        '<img src="' + esc(c.photo) + '" alt="' + esc(c.name) + ' classroom" loading="lazy">' +
+        '<div class="photo-body">' +
+        '<span class="cat">' + esc(c.levelName) + ' · ' + esc(c.teacherName) + '</span>' +
+        '<div class="row"><h3>' + esc(c.name) + '</h3><span class="price">' +
+        formatRs(c.fee) + ' / mo</span></div>' +
+        '<p class="meta">' + c.pupils + ' pupils · ' + esc(c.room) + '</p>' +
+        '<p class="meta">' + esc(c.desc) + '</p>' +
+        '<p style="margin-top: 10px">' +
+        '<button type="button" class="mini-btn primary" data-roster-class="' + c.id + '">View roster</button>' +
+        '<button type="button" class="mini-btn" data-register-class="' + c.id + '">Take register</button>' +
+        '<button type="button" class="mini-btn" data-enrol-class="' + c.id + '">Enrol here</button>' +
+        '</p></div></article>';
+    }).join('');
+
+    box.querySelectorAll('[data-roster-class]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        showClassRoster(b.getAttribute('data-roster-class'));
+      });
+    });
+    box.querySelectorAll('[data-register-class]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        attClass.value = b.getAttribute('data-register-class');
+        showTab('attendance');
+        renderAttendance();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+    box.querySelectorAll('[data-enrol-class]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        document.getElementById('new-class').value = b.getAttribute('data-enrol-class');
+        showTab('students');
+        document.getElementById('new-name').focus();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+  }
+
+  /* Show the Students tab with the roster filtered to one class.
+     The teacher filter is cleared so the class roster is never
+     hidden by a filter from an earlier look. */
+  function showClassRoster(classId) {
+    classFilter.value = classId;
+    teacherFilter.value = '';
+    showTab('students');
+    renderStudents();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
 
   /* ---------- Attendance ---------- */
 
@@ -294,6 +361,7 @@
     box.querySelectorAll('[data-roster]').forEach(function (b) {
       b.addEventListener('click', function () {
         teacherFilter.value = b.getAttribute('data-roster');
+        classFilter.value = '';
         showTab('students');
         renderStudents();
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -319,20 +387,27 @@
   function render() {
     renderKpis();
     renderStudents();
+    renderClasses();
     renderAttendance();
     renderFees();
     renderTeachers();
   }
 
   fillClassSelects();
-  /* ?level=primary preselects the first class of that fee level in
-     the enrol form. */
-  var levelParam = params.get('level');
-  if (levelParam) {
-    var lvl = feeByLevel(levelParam);
-    if (lvl) {
-      var first = CLASSES.find(function (c) { return c.levelId === lvl.id; });
-      if (first) document.getElementById('new-class').value = first.id;
+  /* ?enrol=Class%201 opens the Admit form with Class 1 preselected
+     (the landing's class cards link this way); ?level=primary falls
+     back to the first class of that fee level (the fee cards). */
+  var enrolClass = parseEnrolParam(window.location.search || '');
+  if (enrolClass) {
+    document.getElementById('new-class').value = enrolClass;
+  } else {
+    var levelParam = params.get('level');
+    if (levelParam) {
+      var lvl = feeByLevel(levelParam);
+      if (lvl) {
+        var first = CLASSES.find(function (c) { return c.levelId === lvl.id; });
+        if (first) document.getElementById('new-class').value = first.id;
+      }
     }
   }
   fillFeesMonth();
