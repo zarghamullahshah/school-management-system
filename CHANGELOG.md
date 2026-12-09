@@ -4,6 +4,12 @@
 
 ### Added
 
+- Hero lines read true without JavaScript (2026-12-09): the register
+  and fees lines said "Loading…" and never resolved with JS off, and
+  the fees line still said November. Both now carry the seeded
+  figures in the HTML — today's register and December's collection —
+  and the next student ID is filled live from the roll instead of
+  going stale on the first enrolment.
 - Page the Students and Fees tables (2026-12-07): both rendered all 48 rows with no pager. Both now page at 15 rows through a shared `paginate()` helper, so search and filters keep working across pages, and changing the search, class, teacher or fees-month filter resets to page 1. Both footers now link "College Road, Sahiwal, Punjab" to a Google Maps search for the school.
 - Classes tab in the school app: one card per class (Playgroup, KG,
   Class 1, Class 5, Class 6-A, Class 10) with its photo, room, class

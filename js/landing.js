@@ -23,6 +23,11 @@
     }
   }
 
+  /* The next student ID, live from the roll — the static text says
+     SCH-1049, which is right until the next enrolment moves it. */
+  var nextId = document.getElementById('next-id');
+  if (nextId) nextId.textContent = nextStudentId(state.students);
+
   /* This month's fee collection, live from the challans. */
   var fees = document.getElementById('fees-line');
   if (fees) {

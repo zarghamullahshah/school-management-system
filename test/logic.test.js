@@ -381,3 +381,21 @@ test('landing stats come from the seed data, not thin air', () => {
   assert.deepEqual(S.FEE_LEVELS.map((l) => l.fee), [2500, 3500, 4500, 5500]);
   assert.equal(S.TEACHERS.reduce((n, t) => n + t.years, 0), 63);
 });
+
+/* The hero lines said "Loading today's register…" and "Loading
+   November's fees…" — with JS off they never resolved, and November
+   was the wrong month. Both now carry the seeded figures in the HTML,
+   and the next student ID is filled live from the roll. */
+test('hero lines carry real figures in the HTML before JS', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
+  const landing = fs.readFileSync(__dirname + '/../js/landing.js', 'utf8');
+  assert.ok(!html.includes('Loading'), 'landing still has a Loading line');
+  assert.ok(!html.includes('November'), 'landing still names the wrong month');
+  assert.ok(/id="today-line">\d+ of 48 pupils present today/.test(html), 'today line has no register figures');
+  const month = S.monthLabel(S.todayStr().slice(0, 7));
+  assert.ok(html.includes('in ' + month + ' fees collected'), 'fees line does not name the current month');
+  assert.ok(html.includes('<span id="next-id">SCH-1049</span>'), 'next student ID has no live span');
+  assert.ok(landing.includes("getElementById('next-id')"), 'landing does not fill the next ID');
+  assert.ok(landing.includes('nextStudentId(state.students)'), 'next ID does not come from the roll');
+});
