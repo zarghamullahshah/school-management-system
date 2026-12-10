@@ -415,3 +415,24 @@ test('landing bottom alternates dark band, light finale, dark footer', () => {
   const order = [html.indexOf('id="how"'), html.indexOf('class="finale"'), html.indexOf('<footer>')];
   assert.ok(order[0] > -1 && order[0] < order[1] && order[1] < order[2], 'landing bottom is not band, finale, footer in order');
 });
+
+/* Tap targets were ~28px in the app and the nav row overflowed at
+   360px. In-app buttons are 40px or taller now, and the nav fits a
+   360px screen with the shorter "School app" pill. This is a
+   code-inspection check only — it was not verified on a real phone. */
+test('in-app buttons are at least 40px tall and the nav fits 360px', () => {
+  const fs = require('node:fs');
+  const css = fs.readFileSync(__dirname + '/../css/main.css', 'utf8');
+  const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
+  const rule = (sel) => {
+    const i = css.indexOf('\n' + sel + ' {');
+    assert.ok(i > -1, sel + ' rule not found');
+    return css.slice(i, css.indexOf('}', i));
+  };
+  for (const sel of ['.mini-btn', '.att-btn', '.tab']) {
+    assert.ok(rule(sel).includes('min-height: 40px'), sel + ' has no 40px minimum height');
+  }
+  assert.ok(html.includes('>School app</a>'), 'nav pill still says Open the school app');
+  assert.ok(css.includes('.brand-logo { width: 32px; height: 32px; }'), 'brand logo does not shrink on phones');
+  assert.ok(css.includes('.nav-links a.btn-sm { padding: 8px 12px; }'), 'nav pill does not tighten on phones');
+});

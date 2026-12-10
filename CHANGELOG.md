@@ -5,6 +5,7 @@
 ### Added
 
 - Break up the dark slab at the bottom of the landing (2026-12-11): the How-it-works band, the finale and the footer were all dark green one after another. The finale is light now — cream background, dark green type — so the bottom of the page alternates dark, light, dark.
+- Bigger tap targets and a nav that fits a phone (2026-12-11): the attendance and pager buttons were ~28px tall and the nav pill crowded the brand at 360px. In-app buttons are 40px or taller now, the nav pill just says "School app", and the brand shrinks a little on small screens so brand and pill fit side by side. Checked by reading the styles, not on a real phone.
 - Hero lines read true without JavaScript (2026-12-09): the register
   and fees lines said "Loading…" and never resolved with JS off, and
   the fees line still said November. Both now carry the seeded
