@@ -212,11 +212,14 @@ img { max-width: 100%; display: block; }
 .story-grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2rem, 5vw, 4rem); align-items: center; }
 .story-photo { border-radius: 24px; box-shadow: var(--shadow-md); width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
 
-/* ---------- Finale ---------- */
-.finale { position: relative; overflow: hidden; text-align: center; padding-block: clamp(5rem, 11vw, 8rem); color: var(--dark-ink); background: var(--dark); }
-.finale h2 { color: #fff; font-size: clamp(2.6rem, 7vw, 4.8rem); }
-.finale h2 em { font-style: normal; color: #bcd8c2; }
-.finale p { color: rgba(242, 239, 226, .85); font-size: 1.1rem; }
+/* ---------- Finale ----------
+   Light band on purpose: the How-it-works band above and the footer
+   below are both dark, so the finale stays light and the bottom of
+   the page alternates dark / light / dark. */
+.finale { position: relative; overflow: hidden; text-align: center; padding-block: clamp(5rem, 11vw, 8rem); color: var(--ink); background: var(--surface); border-block: 1px solid var(--line); }
+.finale h2 { color: var(--ink); font-size: clamp(2.6rem, 7vw, 4.8rem); }
+.finale h2 em { font-style: normal; color: var(--accent); }
+.finale p { color: var(--muted); font-size: 1.1rem; }
 
 /* ---------- Cards & grids ---------- */
 .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
@@ -346,11 +349,10 @@ th { font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color:
 }
 
 /* ---------- Dark band ----------
-   The How-it-works band sits directly above the dark finale, so its
-   bottom padding and the finale's top padding are trimmed — the two
-   used to read as one large empty dark slab. */
-.dark-band { background: var(--dark); color: var(--dark-ink); padding-bottom: 3rem; }
-.dark-band + .finale { padding-top: clamp(2.5rem, 5vw, 4rem); }
+   The finale below is light now, so the band keeps its full section
+   padding — the bottom of the page reads dark band / light finale /
+   dark footer instead of one long dark slab. */
+.dark-band { background: var(--dark); color: var(--dark-ink); }
 .dark-band h2 { color: #fff; }
 .dark-band .eyebrow { color: #bcd8c2; }
 .dark-band .lede { color: rgba(242, 239, 226, .75); }

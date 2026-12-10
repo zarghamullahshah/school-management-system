@@ -4,6 +4,7 @@
 
 ### Added
 
+- Break up the dark slab at the bottom of the landing (2026-12-11): the How-it-works band, the finale and the footer were all dark green one after another. The finale is light now — cream background, dark green type — so the bottom of the page alternates dark, light, dark.
 - Hero lines read true without JavaScript (2026-12-09): the register
   and fees lines said "Loading…" and never resolved with JS off, and
   the fees line still said November. Both now carry the seeded

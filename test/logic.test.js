@@ -399,3 +399,19 @@ test('hero lines carry real figures in the HTML before JS', () => {
   assert.ok(landing.includes("getElementById('next-id')"), 'landing does not fill the next ID');
   assert.ok(landing.includes('nextStudentId(state.students)'), 'next ID does not come from the roll');
 });
+
+/* The How-it-works band, the finale and the footer were all dark
+   green in a row — one long dark slab at the bottom of the page.
+   The finale is light now, so the bottom alternates dark / light /
+   dark. */
+test('landing bottom alternates dark band, light finale, dark footer', () => {
+  const fs = require('node:fs');
+  const css = fs.readFileSync(__dirname + '/../css/main.css', 'utf8');
+  const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
+  assert.ok(/\.finale \{[^}]*background: var\(--surface\)/.test(css), 'finale is not on the light surface');
+  assert.ok(!css.includes('.dark-band + .finale'), 'finale still has the joined-slab padding trim');
+  assert.ok(/\.dark-band \{[^}]*background: var\(--dark\)/.test(css), 'how-it-works band is not dark any more');
+  assert.ok(/footer \{[^}]*background: var\(--dark\)/.test(css), 'footer is not dark any more');
+  const order = [html.indexOf('id="how"'), html.indexOf('class="finale"'), html.indexOf('<footer>')];
+  assert.ok(order[0] > -1 && order[0] < order[1] && order[1] < order[2], 'landing bottom is not band, finale, footer in order');
+});
